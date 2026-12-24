@@ -1,14 +1,25 @@
 # test affine
-test_affine <- function(img, axes, m){
+# with output.dim, m is applied as it is, as EBImage::affine does
+test_affine <- function(img, axes, m, output.dim = NULL){
   actual_dim <- dim(img)
   xy <- match(c("x", "y"), axes)
   ap <- c(xy, setdiff(seq_along(actual_dim), xy))
   img <- aperm(img, perm = ap)
   img <- EBImage::Image(img)
-  adj <- .adjust_affine_matrix(actual_dim, axes, m)
-  img_affine <- EBImage::affine(EBImage::Image(img), m = adj$m, output.dim = adj$output.dim[xy])
+  if(is.null(output.dim)){
+    adj <- .adjust_affine_matrix(actual_dim, axes, m)
+    m <- adj$m
+    output.dim <- adj$output.dim[xy]
+  }
+  img_affine <- EBImage::affine(EBImage::Image(img), m = m, output.dim = output.dim)
   img_affine <- EBImage::imageData(img_affine)
   aperm(img_affine, perm = order(ap))
+}
+
+# affine matrix of the full resolution image, in the pixel units of a
+# level with scales sc (x_full = sc * x_level)
+level_matrix <- function(m, sc){
+  diag(c(sc, 1)) %*% m %*% diag(1 / sc)
 }
 
 # test affine
