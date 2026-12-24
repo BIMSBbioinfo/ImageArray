@@ -122,11 +122,27 @@ for(ni in names(img_list)) {
     img_subset <- test_subset(img_affine, axes(imgarray), index)
     dimnames(img_subset) <- NULL
     expect_equal(
-      realize(imgarray_subset[[1]]), 
+      realize(imgarray_subset[[1]]),
       img_subset
     )
+
+    # check every level with output.dim: m is applied as it is, scaled
+    # to the pixel units of each level
+    output.dim <- dim(imgarray)[xy]
+    imgarray_affine <- affine(imgarray, m = m, output.dim = output.dim)
+    for(i in seq_along(imgarray)){
+      sc <- scales(imgarray)[[i]][c("x", "y")]
+      img_affine <- test_affine(realize(imgarray[[i]]), axes(imgarray),
+                                m = level_matrix(m, sc),
+                                output.dim = round(output.dim / sc))
+      dimnames(img_affine) <- vector("list", length(dim(img_affine)))
+      expect_equal(
+        realize(imgarray_affine[[i]]),
+        img_affine
+      )
+    }
   })
-  
+
   # test a lot of angles
   for(angle in c(seq(2, 360, 20), c(90, 180, 270))){
     
@@ -148,10 +164,20 @@ for(ni in names(img_list)) {
       img_rotate <- test_rotate(img, axes(imgarray), angle)
       dimnames(img_rotate) <- vector("list", length(dim(img_rotate)))
       expect_equal(
-        realize(imgarray_rotate[[1]]), 
+        realize(imgarray_rotate[[1]]),
         img_rotate
       )
-      
+
+      # check lower levels
+      for(i in seq_along(imgarray)[-1]){
+        img_rotate_level <- test_rotate(realize(imgarray[[i]]), axes(imgarray), angle)
+        dimnames(img_rotate_level) <- vector("list", length(dim(img_rotate_level)))
+        expect_equal(
+          realize(imgarray_rotate[[i]]),
+          img_rotate_level
+        )
+      }
+
       # check subset
       index <- list(x = 100:140, y = 230:240)
       imgarray_subset <- crop(imgarray_rotate, index = index)

@@ -353,9 +353,12 @@ setMethod("type", "DelayedTransformSeed", function(x) {
   bbox <- .get_bbox_from_extent(
     list(x = c(0,dim[["x"]]), y = c(0,dim[["y"]])),
     m = m)
-  m[3, ] <- m[3,] - bbox$min
-  newdim <- bbox$max - bbox$min
-  if(!is.null(output.dim)) newdim <- output.dim
+  if (is.null(output.dim)) {
+    m[3, ] <- m[3, ] - bbox$min
+    newdim <- bbox$max - bbox$min
+  } else {
+    newdim <- output.dim
+  }
   dim[c("x", "y")] <- as.integer(round(newdim))
   names(dim) <- NULL
   list(m=m, output.dim=dim)
@@ -556,7 +559,8 @@ setMethod("affine",
             scl <- scales(x)
             for (i in seq_along(x@levels)) {
               sc <- scl[[i]][selected_axes]
-              m <- solve(diag(c(sc, 1))) %*% m %*% diag(sc) 
+              # m in the pixel units of this level: x_full = sc * x_level
+              m_level <- diag(c(sc, 1)) %*% m %*% diag(1 / sc)
               if(!is.null(output.dim)){
                 cur_output.dim <- output.dim / sc
               } else {
@@ -565,7 +569,7 @@ setMethod("affine",
               .check_outputdim(cur_output.dim)
               x[[i]] <- .affine_transform(
                 x[[i]],
-                m = m,
+                m = m_level,
                 axes = ax,
                 output.dim = cur_output.dim,
                 filter = filter,
